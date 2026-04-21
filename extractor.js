@@ -356,7 +356,7 @@ function _importExcel(file) {
 // ══════════════════════════════════════════════════════
 function matchFileToGroup(filename) {
   // Strip extension for matching
-  const lower = filename.toLowerCase().replace(/\.(xlsx|xls|xlsm|xlsb)$/i, '');
+  const lower = filename.toLowerCase().replace(/\.(xlsx|xls|xlsm|xlsb|csv)$/i, '');
   for (const g of groups) {
     const kws = (g.keywords || []).map(k => k.trim().toLowerCase()).filter(Boolean);
     for (const kw of kws) {
@@ -389,8 +389,8 @@ function addFiles(files) {
     showSection('groups');
     return;
   }
-  const valid = files.filter(f => /\.(xlsx|xls|xlsm|xlsb)$/i.test(f.name));
-  if (!valid.length) { toast('Tidak ada file Excel yang valid (.xlsx/.xls)', 'warn'); return; }
+  const valid = files.filter(f => /\.(xlsx|xls|xlsm|xlsb|csv)$/i.test(f.name));
+  if (!valid.length) { toast('Tidak ada file Excel/CSV yang valid', 'warn'); return; }
 
   let added = 0;
   valid.forEach(f => {
