@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Extractor – Ekstraksi Kolom Excel</title>
+  <meta name="description"
+    content="Tool ekstraksi kolom tertentu dari file Excel. Konfigurasi per grup, output rekap atau rincian." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* ══════════════════════════════════════════
+       EXTRACTOR-SPECIFIC STYLES
+    ══════════════════════════════════════════ */
+    .grp-card,
+    .stat-mini,
+    .proc-dropzone,
+    .proc-file-list,
+    .prog-wrap,
+    .cfg-explain,
+    .export-section-card {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    /* ── Group Cards ── */
+    .grp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 14px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .grp-card:hover {
+      border-color: var(--border-hover);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, .15);
+    }
+
+    .grp-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .grp-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: grid;
+      place-items: center;
+      font-size: .75rem;
+      font-weight: 800;
+      color: white;
+      letter-spacing: .05em;
+    }
+
+    .grp-name {
+      font-size: .97rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .grp-meta {
+      font-size: .76rem;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .kw-chip {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 20px;
+      background: rgba(99, 102, 241, .12);
+      color: #a5b4fc;
+      font-size: .7rem;
+      font-weight: 600;
+      margin-left: 3px;
+    }
+
+    .grp-cols {
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 48px;
+    }
+
+    .col-tag {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      min-width: 110px;
+    }
+
+    .col-tag--filter {
+      border-color: rgba(245, 158, 11, .3);
+      background: rgba(245, 158, 11, .06);
+    }
+
+    .col-tag--text {
+      border-color: rgba(100, 116, 139, .3);
+      background: rgba(100, 116, 139, .06);
+    }
+
+    .col-tag-name {
+      font-size: .78rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .col-tag-source {
+      font-size: .7rem;
+      color: var(--text-muted);
+      font-family: monospace;
+    }
+
+    .col-tag-type {
+      font-size: .66rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-top: 2px;
+    }
+
+    .col-tag--filter .col-tag-type {
+      color: #fbbf24;
+    }
+
+    .col-tag--text .col-tag-type {
+      color: #94a3b8;
+    }
+
+    /* ── Empty State ── */
+    .empty-state {
+      text-align: center;
+      padding: 56px 24px;
+    }
+
+    .empty-state svg {
+      opacity: .18;
+      margin-bottom: 14px;
+    }
+
+    .empty-state p {
+      color: var(--text-muted);
+      font-size: .87rem;
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    /* ── Stats Bar ── */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media(max-width:600px) {
+      .stats-bar {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .stat-mini {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+    }
+
+    .stat-mini-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-mini-label {
+      font-size: .73rem;
+      color: var(--text-muted);
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    /* ── Dropzone ── */
+    .proc-dropzone {
+      border: 2px dashed var(--border-hover);
+      border-radius: var(--radius-lg);
+      padding: 52px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .25s ease;
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .proc-dropzone:hover,
+    .proc-dropzone.drag-over {
+      border-color: var(--primary);
+      background: rgba(99, 102, 241, .05);
+    }
+
+    .proc-dropzone svg {
+      width: 60px;
+      height: 60px;
+      opacity: .55;
+    }
+
+    .dz-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .dz-sub {
+      font-size: .84rem;
+      color: var(--text-muted);
+      max-width: 380px;
+      line-height: 1.6;
+    }
+
+    /* ── File List ── */
+    .proc-file-list {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-top: 16px;
+    }
+
+    .proc-file-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card2);
+    }
+
+    .proc-file-scroll {
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+    }
+
+    .file-item:hover {
+      background: var(--bg-hover);
+    }
+
+    .file-item:last-child {
+      border-bottom: none;
+    }
+
+    .file-item-icon {
+      font-size: 1.3rem;
+      flex-shrink: 0;
+    }
+
+    .file-item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .file-item-name {
+      font-size: .82rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .fi-grp-sel {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: .76rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color .2s;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .fi-grp-sel:focus {
+      border-color: var(--primary);
+    }
+
+    .match-ok {
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--success);
+      background: rgba(34, 197, 94, .1);
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    .match-warn {
+      font-size: .72rem;
+      font-weight: 600;
+      color: var(--warning);
+      background: rgba(245, 158, 11, .1);
+      padding: 2px 8px;
+      border-radius: 20px;
+      white-space: nowrap;
+    }
+
+    /* File item right controls */
+    .file-item-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .file-size-text {
+      font-size: .7rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+
+    .fi-grp-sel {
+      min-width: 130px;
+      max-width: 180px;
+    }
+
+    .file-del-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      padding: 4px 6px;
+      font-size: 1.1rem;
+      line-height: 1;
+      border-radius: 4px;
+      transition: color .15s;
+      flex-shrink: 0;
+    }
+
+    .file-del-btn:hover {
+      color: #f87171;
+    }
+
+    /* ── Progress ── */
+    .prog-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-top: 16px;
+    }
+
+    .prog-inner {
+      background: var(--bg-card2);
+      border-radius: 8px;
+      overflow: hidden;
+      height: 6px;
+      margin: 16px 20px 8px;
+    }
+
+    .prog-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      border-radius: 8px;
+      transition: width .3s ease;
+      width: 0;
+    }
+
+    .prog-text {
+      padding: 0 20px 14px;
+      font-size: .8rem;
+      color: var(--text-muted);
+    }
+
+    /* ── Export Section ── */
+    .export-mode-wrap {
+      display: flex;
+      gap: 0;
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+      width: fit-content;
+      margin-bottom: 20px;
+    }
+
+    .mode-btn {
+      padding: 9px 24px;
+      border-radius: calc(var(--radius) - 2px);
+      border: none;
+      cursor: pointer;
+      font-size: .85rem;
+      font-weight: 600;
+      font-family: inherit;
+      color: var(--text-muted);
+      background: transparent;
+      transition: all .2s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      color: white;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, .35);
+    }
+
+    .export-desc {
+      background: rgba(99, 102, 241, .06);
+      border: 1px solid rgba(99, 102, 241, .15);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: .82rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .export-desc strong {
+      color: var(--text-primary);
+    }
+
+    /* ── Summary Table ── */
+    .summary-table-wrap {
+      overflow-x: auto;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .82rem;
+      white-space: nowrap;
+    }
+
+    .summary-table th {
+      background: var(--bg-card2);
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 700;
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      color: var(--text-muted);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .summary-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+    }
+
+    .summary-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .summary-table tr:hover td {
+      background: var(--bg-hover);
+    }
+
+    .summary-table td.num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-table tfoot td {
+      font-weight: 700;
+      background: var(--bg-card2);
+      color: var(--primary);
+    }
+
+    /* ── Modal: Group Editor ── */
+    .modal-wide {
+      max-width: 740px !important;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-body-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    @media(max-width:540px) {
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-row-3 {
+      grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    @media(max-width:600px) {
+      .field-row-3 {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-field label {
+      font-size: .75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .form-field input,
+    .form-field select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      color: var(--text-primary);
+      font-size: .85rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .form-field input:focus,
+    .form-field select:focus {
+      border-color: var(--primary);
+    }
+
+    /* Column Row Items */
+    .col-rows-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .col-rows-header-label {
+      font-size: .87rem;
+      font-weight: 700;
+    }
+
+    .col-row-item {
+      background: var(--bg-card2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+
+    .col-row-item:hover {
+      border-color: var(--border-hover);
+    }
+
+    .col-row-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+    }
+
+    .col-row-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 2px;
+      background: linear-gradient(135deg, var(--primary), var(--secondary));
+      display: grid;
+      place-items: center;
+      font-size: .7rem;
+      font-weight: 700;
+      color: white;
+    }
+
+    .col-row-fields {
+      flex: 1;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .col-row-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+      min-width: 130px;
+    }
+
+    .col-row-field label {
+      font-size: .7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .04em;
+    }
+
+    .col-row-field input,
+    .col-row-field select {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      color: var(--text-primary);
+      font-size: .82rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .col-row-field input:focus,
+    .col-row-field select:focus {
+      border-color: var(--primary);
+    }
+
+    .col-row-del {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 4px;
+      color: var(--text-muted);
+      border-radius: 6px;
+      transition: all .15s;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      margin-top: 18px;
+    }
+
+    .col-row-del:hover {
+      background: rgba(239, 68, 68, .1);
+      color: #f87171;
+    }
+
+    /* Filter section inside col row */
+    .col-filter-box {
+      margin: 0 14px 12px;
+      padding: 12px 14px;
+      background: rgba(245, 158, 11, .05);
+      border: 1px solid rgba(245, 158, 11, .2);
+      border-radius: var(--radius-sm);
+    }
+
+    .col-filter-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .73rem;
+      font-weight: 700;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: .04em;
+      margin-bottom: 10px;
+    }
+
+    .col-filter-grid {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 8px;
+      align-items: end;
+    }
+
+    @media(max-width:460px) {
+      .col-filter-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .col-filter-hint {
+      font-size: .73rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .col-filter-hint strong {
+      color: var(--text-secondary);
+    }
+
+    /* ── Modal Footer ── */
+    .modal-footer-bar {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      padding: 16px 24px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card2);
+      flex-shrink: 0;
+    }
+
+    /* ── Action Bar ── */
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .action-bar-right {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Format badges ── */
+    .format-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .format-badge--green {
+      background: rgba(34, 197, 94, .15);
+      color: #4ade80;
+    }
+
+    .format-badge--blue {
+      background: rgba(59, 130, 246, .15);
+      color: #60a5fa;
+    }
+
+    .format-badge--purple {
+      background: rgba(139, 92, 246, .15);
+      color: #a78bfa;
+    }
+
+    /* ── Grp badge ── */
+    .grp-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: .72rem;
+      font-weight: 700;
+      background: rgba(99, 102, 241, .15);
+      color: #a5b4fc;
+      letter-spacing: .04em;
+    }
+
+    /* ── Notice ── */
+    .notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      background: rgba(99, 102, 241, .07);
+      border: 1px solid rgba(99, 102, 241, .15);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      font-size: .82rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .notice svg {
+      flex-shrink: 0;
+      margin-top: 1px;
+      opacity: .7;
+    }
+
+    .notice strong {
+      color: var(--text-primary);
+    }
+
+    /* Warning notice (orange) */
+    .notice-warn {
+      background: rgba(245, 158, 11, .07);
+      border-color: rgba(245, 158, 11, .25);
+      color: #d97706;
+    }
+
+    .notice-warn strong {
+      color: #fbbf24;
+    }
+
+    .notice-warn svg {
+      color: #fbbf24;
+      opacity: 1;
+    }
+
+    /* Config explain box */
+    .cfg-explain {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      font-size: .8rem;
+      color: var(--text-muted);
+      line-height: 1.8;
+      margin-bottom: 20px;
+    }
+
+    .cfg-explain-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      font-size: .85rem;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cfg-explain table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .cfg-explain td {
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .cfg-explain td:first-child {
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      background: var(--bg-card2);
+    }
+
+    code.inline {
+      background: var(--bg-hover);
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: .77rem;
+      color: #a5b4fc;
+    }
+
+    /* Export section card highlight */
+    .export-section-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 20px;
+      background: var(--bg-card);
+    }
+
+    .export-section-card .card-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card2);
+      font-weight: 700;
+      font-size: .9rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .export-section-card .card-body {
+      padding: 20px;
+    }
+
+    /* Step Divider */
+    .step-divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .step-divider::before,
+    .step-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .step-divider-txt {
+      font-size: .73rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- SIDEBAR                                    -->
+  <!-- ══════════════════════════════════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"
+              stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <span class="logo-text">QC Extractor</span>
+      </div>
+      <button class="sidebar-toggle" id="sidebarToggle" aria-label="Tutup sidebar">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" id="nav-groups" onclick="return showSection('groups')">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path
+            d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Kelola Grup</span>
+      </a>
+      <a href="#" class="nav-item" id="nav-process" onclick="return showSection('process')">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5-5 5 5M12 5v12" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Proses File</span>
+      </a>
+      <a href="#" class="nav-item" id="nav-export" onclick="return showSection('export')">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5 5-5-5M12 3v12" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span>Hasil &amp; Export</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-info">
+        <div class="user-avatar">EX</div>
+        <div class="user-details">
+          <span class="user-name">Extractor</span>
+          <span class="user-role" id="sidebarVer">v1.0 · 0 Grup</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!-- MAIN WRAPPER                              -->
+  <!-- ══════════════════════════════════════════ -->
+  <div class="main-wrapper" id="mainWrapper">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3 12h18M3 6h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+        <div class="breadcrumb" id="breadcrumb">Kelola Grup</div>
+      </div>
+      <div class="topbar-right">
+        <div class="date-badge">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="4" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2" />
+            <path d="M16 2v4M8 2v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <span id="currentDate"></span>
+        </div>
+        <a href="index.html" class="btn btn-outline btn-sm">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M3 12l9-9 9 9M5 10v9a1 1 0 001 1h4v-5h4v5h4a1 1 0 001-1v-9" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          SalesFlow
+        </a>
+        <a href="cleaner.html" class="btn btn-outline btn-sm">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2v-4M9 21H5a2 2 0 01-2-2v-4m0 0h18"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          DataCleaner
+        </a>
+      </div>
+    </header>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- SECTION 1: KELOLA GRUP                    -->
+    <!-- ══════════════════════════════════════════ -->
+    <section class="content-section" id="section-groups">
+      <div class="section-header">
+        <h1 class="section-title">Kelola Grup</h1>
+        <p class="section-subtitle">Daftarkan tipe file beserta kolom yang akan diekstrak. Tiap grup punya mapping kolom
+          sendiri (nama header di Excel bisa beda-beda).</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-bar">
+        <div class="stat-mini">
+          <div class="stat-mini-val" id="statGroups">0</div>
+          <div class="stat-mini-label">Total Grup</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-val" id="statCols">0</div>
+          <div class="stat-mini-label">Total Kolom</div>
+        </div>
+        <div class="stat-mini">
+          <div class="stat-mini-val" id="statFilter">0</div>
+          <div class="stat-mini-label">Kolom Filter</div>
+        </div>
+      </div>
+
+      <!-- Warning Notice: Import Config is JSON -->
+      <div class="notice notice-warn">
+        <svg viewBox="0 0 24 24" fill="none" style="width:16px;height:16px">
+          <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0zM12 9v4M12 17h.01"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+        <span><strong>Import / Export Config bukan untuk file data Excel!</strong> Tombol ini untuk memindahkan
+          <em>konfigurasi grup</em> (pengaturan kolom) antar komputer, dalam format file <code
+            class="inline">.json</code>. Jika belum punya, download template JSON dulu lalu isi sesuai kebutuhan.</span>
+      </div>
+
+      <!-- Config Explain Box -->
+      <div class="cfg-explain">
+        <div class="cfg-explain-title">
+          <svg viewBox="0 0 24 24" fill="none" style="width:15px;height:15px">
+            <path
+              d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          Cara Kerja Config Grup
+        </div>
+        <table>
+          <tr>
+            <td>📝 Buat Manual</td>
+            <td>Klik <strong>+ Tambah Grup</strong> → isi nama, kata kunci nama file, baris header, dan daftar kolom
+              yang akan diekstrak</td>
+          </tr>
+          <tr>
+            <td>📊 Download Template</td>
+            <td>Klik <strong>Download Template</strong> untuk mendapatkan file <code class="inline">.xlsx</code> berisi
+              2 sheet: <em>Config</em> (form isian) + <em>Petunjuk</em> (panduan)</td>
+          </tr>
+          <tr>
+            <td>📥 Import Excel</td>
+            <td>Isi template lalu klik <strong>Import Config (Excel)</strong> — mendukung file <code
+                class="inline">.xlsx</code> dan juga <code class="inline">.json</code></td>
+          </tr>
+          <tr>
+            <td>📤 Export JSON</td>
+            <td>Backup konfigurasi grup ke file JSON — untuk dipindah ke komputer lain atau dibagikan ke tim</td>
+          </tr>
+        </table>
+      </div>
+
+      <!-- Action Bar -->
+      <div class="action-bar">
+        <span class="count-badge" id="grpCountBadge">0 grup</span>
+        <div class="action-bar-right">
+          <button class="btn btn-outline btn-sm" onclick="downloadConfigTemplate()"
+            title="Download template Excel (.xlsx) untuk diisi">
+            <svg viewBox="0 0 24 24" fill="none" style="width:14px;height:14px;margin-right:4px">
+              <path
+                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Download Template (.xlsx)
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="importGroupConfig()" id="btnImportCfg"
+            title="Import konfigurasi dari file Excel (.xlsx) atau JSON">
+            <svg viewBox="0 0 24 24" fill="none" style="width:14px;height:14px;margin-right:4px">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5-5 5 5M12 5v12" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Import Config (.xlsx / .json)
+          </button>
+          <button class="btn btn-outline btn-sm" onclick="exportGroupConfig()" id="btnExportCfg"
+            title="Export konfigurasi grup ke file .json">
+            <svg viewBox="0 0 24 24" fill="none" style="width:14px;height:14px;margin-right:4px">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5 5-5-5M12 3v12" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Export Config (.json)
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="showGroupModal()" id="btnAddGrp">+ Tambah Grup</button>
+        </div>
+      </div>
+
+      <!-- Group List -->
+      <div id="groupList"></div>
+    </section>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- SECTION 2: PROSES FILE                    -->
+    <!-- ══════════════════════════════════════════ -->
+    <section class="content-section hidden" id="section-process">
+      <div class="section-header">
+        <h1 class="section-title">Proses File</h1>
+        <p class="section-subtitle">Drag &amp; drop file Excel — nama file akan dicocokkan ke grup secara otomatis
+          berdasarkan kata kunci</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:start">
+        <div>
+          <!-- Dropzone -->
+          <div class="proc-dropzone" id="fileDropzone">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5-5 5 5M12 5v12" stroke="#6366f1" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <div class="dz-title">Seret &amp; Lepas File Excel di Sini</div>
+            <div class="dz-sub">Atau klik untuk memilih file. Nama file akan dicocokkan ke grup secara otomatis.</div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:4px">
+              <span class="format-badge format-badge--green">XLSX</span>
+              <span class="format-badge format-badge--blue">XLS</span>
+              <span class="format-badge format-badge--purple">XLSM</span>
+            </div>
+          </div>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.xlsm,.xlsb" multiple style="display:none" />
+
+          <!-- File List -->
+          <div class="proc-file-list hidden" id="fileListWrap">
+            <div class="proc-file-header">
+              <span class="count-badge" id="uploadCount">0 file</span>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-primary btn-sm" id="processBtn" onclick="processAll()">
+                  <svg viewBox="0 0 24 24" fill="none" style="width:13px;height:13px;margin-right:4px">
+                    <path d="M13 10V3L4 14h7v7l9-11h-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round" />
+                  </svg>
+                  Proses File
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="clearFiles()">Hapus Semua</button>
+              </div>
+            </div>
+            <div class="proc-file-scroll" id="fileList"></div>
+          </div>
+
+          <!-- Progress -->
+          <div class="prog-wrap hidden" id="progWrap">
+            <div class="prog-inner">
+              <div class="prog-bar" id="progBar"></div>
+            </div>
+            <div class="prog-text" id="progTxt">Memproses...</div>
+          </div>
+        </div>
+
+        <!-- Right: Guide -->
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="card guide-card">
+            <h3 class="guide-title">Panduan Matching</h3>
+            <div class="guide-steps">
+              <div class="guide-step">
+                <div class="step-num" style="width:22px;height:22px;font-size:.65rem;flex-shrink:0">1</div>
+                <div class="step-content"><strong>Kata Kunci</strong>
+                  <p>File cocok jika kata kunci grup ada di nama file (case-insensitive)</p>
+                </div>
+              </div>
+              <div class="guide-step">
+                <div class="step-num" style="width:22px;height:22px;font-size:.65rem;flex-shrink:0">2</div>
+                <div class="step-content"><strong>Manual Override</strong>
+                  <p>Jika tidak cocok otomatis, pilih grup dari dropdown</p>
+                </div>
+              </div>
+              <div class="guide-step">
+                <div class="step-num" style="width:22px;height:22px;font-size:.65rem;flex-shrink:0">3</div>
+                <div class="step-content"><strong>Klik Proses</strong>
+                  <p>Ekstraksi berjalan — hasil langsung ke halaman Export</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="padding:16px">
+            <div style="font-size:.82rem;font-weight:700;margin-bottom:10px">Status Grup</div>
+            <div id="processGrpStatus" style="font-size:.8rem;color:var(--text-muted);line-height:1.9"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════════════════════ -->
+    <!-- SECTION 3: HASIL & EXPORT                 -->
+    <!-- ══════════════════════════════════════════ -->
+    <section class="content-section hidden" id="section-export">
+      <div class="section-header">
+        <h1 class="section-title">Hasil &amp; Export</h1>
+        <p class="section-subtitle">Pilih mode output lalu download hasil ekstrasi sebagai file Excel</p>
+      </div>
+
+      <!-- Empty state (before processing) -->
+      <div id="exportEmpty">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" style="width:64px;height:64px">
+            <path
+              d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+              stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <p>Belum ada hasil. Silakan proses file terlebih dahulu di halaman <strong>Proses File</strong>.</p>
+          <button class="btn btn-primary" onclick="showSection('process')">
+            <svg viewBox="0 0 24 24" fill="none" style="width:15px;height:15px;margin-right:6px">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5-5 5 5M12 5v12" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Ke Proses File
+          </button>
+        </div>
+      </div>
+
+      <!-- Export section (shown after processing) -->
+      <div id="exportSection" class="hidden">
+        <!-- Stats -->
+        <div class="stats-bar" style="grid-template-columns:repeat(3,1fr)">
+          <div class="stat-mini">
+            <div class="stat-mini-val" id="expStatFiles">0</div>
+            <div class="stat-mini-label">File Diproses</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val" id="expStatRows">0</div>
+            <div class="stat-mini-label">Total Baris Data</div>
+          </div>
+          <div class="stat-mini">
+            <div class="stat-mini-val" id="expStatGrps">0</div>
+            <div class="stat-mini-label">Grup</div>
+          </div>
+        </div>
+
+        <!-- Mode Selector -->
+        <div class="export-section-card">
+          <div class="card-header">📤 Pilih Mode Export</div>
+          <div class="card-body">
+            <div class="export-mode-wrap">
+              <button class="mode-btn active" id="modeRekap" onclick="setExportMode('rekap')">📊 Rekap (Jumlah
+                Total)</button>
+              <button class="mode-btn" id="modeRincian" onclick="setExportMode('rincian')">📋 Rincian (Semua
+                Baris)</button>
+            </div>
+            <div class="export-desc" id="modeDesc">
+              <strong>Mode Rekap:</strong> Satu baris per file — menampilkan jumlah total dari setiap kolom yang
+              dikonfigurasi. Kolom dengan tipe <em>Jumlah Terfilter</em> hanya menjumlahkan baris yang memenuhi kondisi
+              filter.
+            </div>
+            <button class="btn btn-primary" onclick="doExport(currentExportMode)" id="btnExport"
+              style="min-width:200px">
+              <svg viewBox="0 0 24 24" fill="none" style="width:15px;height:15px;margin-right:6px">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5 5-5-5M12 3v12" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Download Rekap XLSX
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary Preview Table -->
+        <div class="export-section-card">
+          <div class="card-header">
+            <svg viewBox="0 0 24 24" fill="none" style="width:16px;height:16px">
+              <path
+                d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            Preview Rekap
+          </div>
+          <div class="summary-table-wrap">
+            <table class="summary-table">
+              <thead id="expSummaryHead"></thead>
+              <tbody id="expSummaryBody"></tbody>
+              <tfoot id="expSummaryFoot"></tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- MODAL: GROUP EDITOR                               -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="modal-overlay hidden" id="grpModalOverlay" onclick="if(event.target===this)closeGrpModal()">
+    <div class="modal modal-wide" id="grpModal" onclick="event.stopPropagation()">
+      <!-- Header -->
+      <div class="modal-header" style="flex-shrink:0">
+        <h2 class="modal-title" id="grpModalTitle">Tambah Grup</h2>
+        <button class="modal-close" onclick="closeGrpModal()">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="modal-body-scroll">
+        <!-- Basic Info -->
+        <div class="field-row field-row-3" style="margin-bottom:14px">
+          <div class="form-field" style="grid-column:1/3">
+            <label for="gName">Nama Grup *</label>
+            <input type="text" id="gName" placeholder="Contoh: API, GMS, TRIO" />
+          </div>
+          <div class="form-field">
+            <label for="gHeaderRow">Baris Header *</label>
+            <input type="number" id="gHeaderRow" value="1" min="1" placeholder="1" />
+          </div>
+        </div>
+        <div class="form-field" style="margin-bottom:18px">
+          <label for="gKeywords">Kata Kunci Nama File <span
+              style="font-weight:400;text-transform:none;font-size:.75rem">(pisah koma — file cocok jika mengandung
+              salah satu kata kunci)</span></label>
+          <input type="text" id="gKeywords" placeholder="Contoh: laporan_api, api_, report_api" />
+        </div>
+
+        <div class="step-divider"><span class="step-divider-txt">Konfigurasi Kolom</span></div>
+
+        <!-- Column Editor Header -->
+        <div class="col-rows-header">
+          <span class="col-rows-header-label">Daftar Kolom yang Akan Diekstrak</span>
+          <button class="btn btn-primary btn-sm" onclick="addColRow()">
+            <svg viewBox="0 0 24 24" fill="none" style="width:12px;height:12px;margin-right:4px">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+            </svg>
+            Tambah Kolom
+          </button>
+        </div>
+
+        <!-- Column Rows (rendered by JS) -->
+        <div id="colRowsContainer"></div>
+      </div>
+
+      <!-- Footer -->
+      <div class="modal-footer-bar">
+        <button class="btn btn-outline" onclick="closeGrpModal()">Batal</button>
+        <button class="btn btn-primary" onclick="saveGroupModal()">
+          <svg viewBox="0 0 24 24" fill="none" style="width:14px;height:14px;margin-right:5px">
+            <path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+              stroke-linejoin="round" />
+          </svg>
+          Simpan Grup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="extractor.js"></script>
+</body>
+
+</html>
